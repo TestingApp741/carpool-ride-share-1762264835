@@ -1,0 +1,18 @@
+{
+  "documents": [
+    {
+      "doc_id": "doc::4b5f3640ae5db04f8f3f5e928fb534c6e78256d8",
+      "path": "data/github:240035765/094b6429/app.py",
+      "language": "py",
+      "text": "from flask import Flask, jsonify, send_from_directory, request\nfrom pathlib import Path\nimport os\nimport sys\nimport argparse\nimport socket\nimport random\n\ntry:\n    from dotenv import load_dotenv\n    load_dotenv()\nexcept ImportError:\n    pass\n\napp = Flask(__name__)\n\n\n@app.route(\"/\")\ndef serve_smoke_test():\n    base_dir = Path(__file__).resolve().parent\n    return send_from_directory(base_dir, \"test_index.html\")\n\n\n@app.route(\"/api/health\")\ndef health_check():\n    return jsonify({\"status\": \"ok\"})\n\n\ndef find_free_port():\n    # Try to find a free port by binding to port 0\n    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:\n        s.bind((\"\", 0))\n        return s.getsockname()[1]\n\n\ndef parse_args():\n    parser = argparse.ArgumentParser(description=\"Run the Carpool backend Flask server.\")\n    parser.add_argument(\n        \"--host\",\n        type=str,\n        default=\"0.0.0.0\",\n        help=\"Host to listen on (default: 0.0.0.0)\",\n    )\n    parser.add_argument(\n        \"--port\",\n        type=int,\n        help=\"Port to listen on (overrides environment variables)\",\n    )\n    return parser.parse_args()\n\n\nif __name__ == \"__main__\":\n    args = parse_args()\n\n    # Determine port precedence: CLI arg > PREVIEW_SERVER_PORT > PORT > random free port\n    port = (\n        args.port\n        or os.getenv(\"PREVIEW_SERVER_PORT\")\n        or os.getenv(\"PORT\")\n        or find_free_port()\n    )\n    try:\n        port = int(port)\n    except (TypeError, ValueError):\n        port = find_free_port()\n\n    host = args.host\n\n    # Run Flask app with debug=False to avoid multiprocessing semaphore leaks\n    app.run(host=host, port=port, debug=False)",
+      "updated_at": "2025-11-04T14:00:17.988227+00:00"
+    },
+    {
+      "doc_id": "doc::d62031de5309800f3904a5344a15f962852763cd",
+      "path": "data/github:240035765/094b6429/test_index.html",
+      "language": "html",
+      "text": "<header>\n  <h1>Carpool App Smoke Test</h1>\n  <p>Basic connectivity and backend API responsiveness check.</p>\n</header>\n<main>\n  <section>\n    <h2>API Status</h2>\n    <button id=\"checkApiBtn\">Check Backend API</button>\n    <p id=\"apiStatus\">Status: <em>Not checked</em></p>\n  </section>\n  <section>\n    <h2>Frontend Rendering</h2>\n    <p>If you see this page, the frontend is rendering correctly.</p>\n  </section>\n</main>\n<footer>\n  <small>© 2024 Carpool App Development Team</small>\n</footer>\n<script>\n  const checkApiBtn = document.getElementById('checkApiBtn');\n  const apiStatus = document.getElementById('apiStatus');\n\n  checkApiBtn.addEventListener('click', async () => {\n    apiStatus.textContent = 'Status: Checking...';\n    try {\n      const response = await fetch('/api/health');\n      if (response.ok) {\n        const data = await response.json();\n        apiStatus.textContent = `Status: ${data.status || 'OK'}`;\n      } else {\n        apiStatus.textContent = `Status: Error ${response.status}`;\n      }\n    } catch (error) {\n      apiStatus.textContent = `Status: Network error`;\n    }\n  });\n</script>",
+      "updated_at": "2025-11-04T14:00:32.816089+00:00"
+    }
+  ]
+}
